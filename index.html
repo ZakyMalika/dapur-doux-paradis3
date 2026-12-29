@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doux Paradis - Dapur</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <h1 class="brand">Doux Paradis<br><span>Dapur</span></h1>
+    <nav>
+      <button class="nav-btn" data-page="antrean">Antrean Produksi</button>
+      <button class="nav-btn" data-page="kemas">Pengemasan Pesanan</button>
+    </nav>
+    <!-- <button class="reset" id="reset">Ulangi uji coba</button> -->
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <h2 id="title"></h2>
+        <p>Diurutkan berdasarkan waktu penyerahan terawal</p>
+      </div>
+      <div class="date-nav">
+        <button id="prev" aria-label="Hari sebelumnya">&lt;</button>
+        <span id="date"></span>
+        <button id="next" aria-label="Hari berikutnya">&gt;</button>
+      </div>
+    </header>
+
+    <section id="page-antrean">
+      <div class="stats card" id="stats"></div>
+      <div class="queue-grid">
+        <article class="card">
+          <div class="card-head">
+            <h3>URUTAN PESANAN HARI INI</h3>
+            <p>Prioritas Berdasarkan Waktu</p>
+          </div>
+          <ol class="queue" id="queue"></ol>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h3>Daftar Kebutuhan</h3>
+            <p>Rencana Produksi Harian</p>
+          </div>
+          <table>
+            <thead><tr><th>Nama Item</th><th>Jumlah</th></tr></thead>
+            <tbody id="needs"></tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+
+    <section id="page-kemas" hidden>
+      <div class="pack-grid">
+        <article class="card list-card">
+          <input type="search" id="search" placeholder="Cari Pesanan..." aria-label="Cari pesanan">
+          <div class="filters" id="filters"></div>
+          <div id="orders"></div>
+        </article>
+        <article class="card" id="detail"></article>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="question">
+      <div id="modal-body"></div>
+      <p id="question"></p>
+      <div class="modal-actions">
+        <button class="btn-yes" id="yes">YA</button>
+        <button class="btn-no" id="no">TIDAK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
