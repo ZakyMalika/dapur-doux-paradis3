@@ -30,7 +30,36 @@ const initialOrders = () => structuredClone([...baseOrders, ...DUMMY_ORDERS]).ma
   return o;
 });
 
+// ===== Pembaruan pesanan (data statis, tanggal 22 November) =====
+const newOrderItems = () => ['Pain au Chocolate', 'Tiramisu', 'Mini Juice Orange'].map(name => ({ name, qty: 30, checked: false }));
+baseOrders.push({ day: 0, id: 'PSN-2101', name: 'Rina Wulandari', phone: '0800 0000 2101', time: '14.00', method: 'Diambil',
+  type: 'Paket C', boxes: 30, done: false, note: '', items: newOrderItems() });
+
+const initialUpdates = () => [{
+  id: 'PSN-2101', tag: 'Baru', clock: '08.15',
+  text: 'Pesanan baru dari Rina Wulandari: Paket C, 30 box, diambil 14.00.',
+  delta: Object.fromEntries(newOrderItems().map(i => [i.name, i.qty]))
+}];
+
 let orders = initialOrders();
+let updates = initialUpdates();
+
+const tagOf = id => {
+  const u = updates.find(x => x.id === id && !x.read);
+  return u ? `<em class="tag">${u.tag}</em>` : '';
+};
+
+function renderUpdates() {
+  const unread = updates.filter(u => !u.read).length;
+  $('updates').hidden = !updates.length || dayOffset !== 0;
+  $('updates').classList.toggle('unread', unread > 0);
+  $('updates').innerHTML = `
+    <div class="updates-head">
+      <h3>Pembaruan Pesanan ${unread ? `<em class="tag">${unread} belum dibaca</em>` : ''}</h3>
+      ${unread ? '<button id="read">Tandai sudah dibaca</button>' : ''}
+    </div>
+    <ul>${updates.map(u => `<li><span><b>${u.clock} - ${u.id}</b> ${u.text}</span><button class="link" data-update="${u.id}">lihat pesanan</button></li>`).join('')}</ul>`;
+}
 let page = 'antrean', selected = 'PSN-1928', filter = 'Semua', query = '', dayOffset = 0, onYes = null;
 
 const $ = id => document.getElementById(id);
@@ -79,7 +108,7 @@ function renderQueue() {
     <li>
       <span>${String(n + 1).padStart(2, '0')}</span>
       <span class="time"><b>${o.time}</b>${o.method === 'Diambil' ? 'Ambil di toko' : o.method}</span>
-      <span><b>${o.id}</b><br>${o.name}<br>${o.queueDesc}</span>
+      <span><b>${o.id}</b> ${tagOf(o.id)}<br>${o.name}<br>${o.queueDesc}</span>
       <span class="badge ${status(o).cls}">${status(o).text}</span>
       <button class="link" data-open="${o.id}">lihat detail pesanan</button>
     </li>`).join('') || '<li class="empty" style="display:block">Tidak ada pesanan pada tanggal ini.</li>';
@@ -88,7 +117,10 @@ function renderQueue() {
   // Selama masih ada yang belum selesai, tampilkan total hari ini (sesuai desain).
   const pending = list.some(o => !o.done);
   $('needs').innerHTML = pending
-    ? names.map(n => `<tr><td>${n}</td><td>${all[n]} pcs</td></tr>`).join('')
+    ? names.map(n => {
+        const d = updates.filter(u => !u.read && dayOffset === 0).reduce((a, u) => a + (u.delta[n] || 0), 0);
+        return `<tr class="${d ? 'changed' : ''}"><td>${n}</td><td>${all[n]} pcs${d ? ` <em class="tag">${d > 0 ? '+' : ''}${d}</em>` : ''}</td></tr>`;
+      }).join('')
     : `<tr><td colspan="2" class="empty">${list.length ? 'Semua produksi sudah selesai.' : 'Belum ada kebutuhan.'}</td></tr>`;
 }
 
@@ -109,7 +141,7 @@ function renderList() {
     <button class="order ${o.id === selected ? 'active' : ''}" data-select="${o.id}">
       <span class="time"><span>${o.time}</span><span>${o.method}</span></span>
       <span>
-        <span class="name">${o.name}<span class="badge ${status(o).cls}">${status(o).short}</span></span>
+        <span class="name"><span>${o.name} ${tagOf(o.id)}</span><span class="badge ${status(o).cls}">${status(o).short}</span></span>
         <small>${o.desc}</small>
       </span>
     </button>`).join('') || '<p class="empty">Pesanan tidak ditemukan.</p>';
@@ -181,6 +213,7 @@ function render() {
   $('page-antrean').hidden = page !== 'antrean';
   $('page-kemas').hidden = page !== 'kemas';
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  renderUpdates();
   renderQueue();
   renderList();
   renderDetail();
@@ -204,7 +237,9 @@ document.addEventListener('click', e => {
   else if (b.dataset.filter) { filter = b.dataset.filter; renderList(); }
   else if (b.id === 'prev') goToDay(dayOffset - 1);
   else if (b.id === 'next') goToDay(dayOffset + 1);
-  else if (b.id === 'reset') { orders = initialOrders(); selected = 'PSN-1928'; page = 'antrean'; filter = 'Semua'; query = ''; dayOffset = 0; $('search').value = ''; render(); }
+  else if (b.id === 'read') { updates.forEach(u => { u.read = true; }); render(); }
+  else if (b.dataset.update) { dayOffset = 0; selected = b.dataset.update; page = 'kemas'; filter = 'Semua'; query = ''; $('search').value = ''; render(); }
+  else if (b.id === 'reset') { updates = initialUpdates(); orders = initialOrders(); selected = 'PSN-1928'; page = 'antrean'; filter = 'Semua'; query = ''; dayOffset = 0; $('search').value = ''; render(); }
   else if (b.id === 'mark') {
     const o = find(selected);
     const rows = o.items.map(i => `<label class="item"><input type="checkbox" checked disabled><span>${itemName(i)}</span><span class="qty">${i.qty} pcs</span></label>`).join('');
